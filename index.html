@@ -4,74 +4,92 @@
 <title>Сугроб</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-body{margin:0;background:#10283a;color:#eef8ff;font:16px system-ui,sans-serif;padding:12px 12px 90px}
-header{display:flex;justify-content:space-between;font-size:20px;font-weight:800;margin-bottom:12px}
-button,input{font:inherit;border:0;border-radius:14px;padding:12px;color:#eef8ff;background:#1d4058}
-button{font-weight:700;cursor:pointer}.go{background:#ffb84d;color:#2b1800}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{height:130px;font-size:18px}.tile b{display:block;font-size:48px}
-.box{background:#173449;border-radius:18px;padding:16px;margin-bottom:12px;text-align:center}
-.big{font-size:52px;margin:12px}
-input{width:110px}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,#1b1f5e,#0e3a5c 55%,#1a1440) fixed;color:#fff;font:16px system-ui,sans-serif;padding:12px 12px 100px}
+header{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:800;margin-bottom:14px}
+#bal{background:#0006;border:1px solid #ffd36b;color:#ffd36b;border-radius:30px;padding:6px 14px;font-size:17px}
+main{max-width:560px;margin:auto}
+button,input{font:inherit;border:1px solid #ffffff30;border-radius:16px;padding:12px 16px;color:#fff;background:#ffffff1c}
+button{font-weight:700;cursor:pointer}button:active{transform:scale(.95)}button:disabled{opacity:.75}
+.go,button.on{background:linear-gradient(135deg,#ffd36b,#ff8a4c);color:#35170a;box-shadow:0 4px 18px #ff9a4c66}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.tile{height:150px;font-size:19px;border-radius:24px;box-shadow:inset 0 1px #fff6,0 8px 20px #0005}.tile b{display:block;font-size:64px;filter:drop-shadow(0 6px 8px #0008)}
+.a{background:linear-gradient(160deg,#9b5cff,#3b1d8f)}.b{background:linear-gradient(160deg,#35c6ff,#1746a2)}.c{background:linear-gradient(160deg,#ff5c8a,#8f1d55)}.d{background:linear-gradient(160deg,#3fe0a0,#0d6b5c)}
+.hero{grid-column:1/-1}
+.box{background:#ffffff14;border:1px solid #ffffff2b;border-radius:24px;padding:18px;margin-bottom:12px;text-align:center}
+.big{font-size:56px;margin:14px;text-shadow:0 0 24px #7fd4ff}
+.pop{animation:pop .5s}@keyframes pop{50%{transform:scale(1.35)}}
+input{width:120px}
 .mines{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}.mines button{aspect-ratio:1;padding:0;font-size:24px}
-nav{position:fixed;left:8px;right:8px;bottom:8px;display:flex;background:#eef8ff;border-radius:22px;padding:6px}
-nav button{flex:1;background:none;color:#10283a;padding:10px 0}nav .on{background:#ffb84d}
+nav{position:fixed;left:8px;right:8px;bottom:8px;display:flex;background:#0b1030ee;border:1px solid #ffffff30;border-radius:24px;padding:6px;z-index:2}
+nav button{flex:1;border:0;padding:6px 0;font-size:11px;box-shadow:none}nav button:not(.on){background:none}nav b{display:block;font-size:22px}
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#snow i{position:absolute;top:-20px;font-style:normal;opacity:.5;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}.pop{animation:none}}
 </style></head><body>
-<header><span>❄️ Сугроб</span><span id="bal"></span></header>
+<div id="snow"></div>
+<header><span id="title"></span><span id="bal"></span></header>
 <main id="m"></main><nav id="nav"></nav>
 <script>
 const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
-const KEY='sugrob', fresh={coins:1000,day:'',games:0,wins:0,turn:0,best:0,promo:[]};
+const KEY='sugrob', fresh={coins:1000,day:'',games:0,wins:0,turn:0,best:0,promo:[],lang:'ru',snow:true,vib:true};
 let S={...fresh}; try{S={...fresh,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
-const $=id=>document.getElementById(id);
-let busy=false, tab='Игры';
+const $=id=>document.getElementById(id), T=(ru,en)=>S.lang=='en'?en:ru;
+let busy=false, tab=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} $('bal').textContent='🪙 '+S.coins}
 function say(t){const e=$('msg'); if(e)e.textContent=t}
-function take(n){if(!Number.isInteger(n)||n<1||n>S.coins){say('Ставка от 1 до вашего баланса');return false}S.coins-=n;S.turn+=n;S.games++;save();return true}
-function win(sum,bet){S.coins+=sum;if(sum>bet){S.wins++;S.best=Math.max(S.best,sum)}save()}
+function buzz(){if(S.vib)navigator.vibrate?.(60)}
+function pop(id){const e=$(id);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+function take(n){if(!Number.isInteger(n)||n<1||n>S.coins){say(T('Ставка от 1 до вашего баланса','Bet from 1 up to your balance'));return false}S.coins-=n;S.turn+=n;S.games++;save();return true}
+function win(sum,bet){S.coins+=sum;if(sum>bet){S.wins++;S.best=Math.max(S.best,sum);buzz()}save()}
 const bet=()=>Number($('bet').value);
-const stake='<input id="bet" type="number" value="50" min="1"> ';
+const stake=()=>'<input id="bet" type="number" value="50" min="1" aria-label="'+T('Ставка','Bet')+'"> ';
 const rnd=a=>a[Math.random()*a.length|0];
+function snow(){$('snow').innerHTML=S.snow?Array.from({length:25},()=>`<i style="left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*12}s">❄</i>`).join(''):''}
 
-function show(t){if(busy)return say('Сначала закончите раунд');tab=t;
- $('nav').innerHTML=['Игры','Кейсы','Бонусы','Профиль'].map(n=>`<button class="${n==t?'on':''}" onclick="show('${n}')">${n}</button>`).join('');
+function show(t){if(busy)return say(T('Сначала закончите раунд','Finish the round first'));tab=t;
+ document.documentElement.lang=S.lang;$('title').textContent=T('❄️ Сугроб','❄️ Snowdrift');
+ const names=[['🎮',T('Игры','Games')],['🎁',T('Кейсы','Cases')],['⭐',T('Бонусы','Bonuses')],['👤',T('Профиль','Profile')],['⚙️',T('Настройки','Settings')]];
+ $('nav').innerHTML=names.map((n,i)=>`<button class="${i==t?'on':''}" onclick="show(${i})"><b>${n[0]}</b>${n[1]}</button>`).join('');
  const m=$('m');
- if(t=='Игры')m.innerHTML='<div class="grid"><button class="tile" onclick="rocket()"><b>🚀</b>Ракетка</button><button class="tile" onclick="mines()"><b>💣</b>Мины</button><button class="tile" onclick="slots()"><b>🎰</b>Слоты</button></div>';
- if(t=='Кейсы')m.innerHTML='<div class="box"><div class="big" id="drop">🎁</div><p id="msg">Выберите кейс</p></div><div class="grid">'+[['Снежок',100],['Арктика',500]].map(c=>`<button onclick="openCase(${c[1]})">${c[0]}<br>🪙 ${c[1]}</button>`).join('')+'</div>';
- if(t=='Бонусы')m.innerHTML='<div class="box"><p>500 монет каждый день</p><button class="go" onclick="daily()">Забрать</button></div><div class="box"><input id="code" placeholder="Промокод"> <button onclick="promo()">Активировать</button></div><p id="msg"></p>';
- if(t=='Профиль'){const name=tg?.initDataUnsafe?.user?.first_name||'Игрок';
-  m.innerHTML='<div class="box"><h2></h2><p>'+(S.turn<10000?'Новичок':S.turn<100000?'Железо':'Золото')+`</p></div><div class="box">Игр: ${S.games}<br>Выигрышей: ${S.wins}<br>Оборот: ${S.turn}<br>Лучший выигрыш: ${S.best}</div>`;
-  m.querySelector('h2').textContent=name}
+ if(t==0)m.innerHTML=`<div class="grid"><button class="tile a hero" onclick="rocket()"><b>🚀</b>${T('Ракетка','Rocket')}</button><button class="tile b" onclick="mines()"><b>💣</b>${T('Мины','Mines')}</button><button class="tile c" onclick="slots()"><b>🎰</b>${T('Слоты','Slots')}</button></div>`;
+ if(t==1)m.innerHTML=`<div class="box"><div class="big" id="drop">🎁</div><p id="msg">${T('Выберите кейс','Pick a case')}</p></div><div class="grid"><button class="tile b" onclick="openCase(100)"><b>⛄</b>${T('Снежок','Snowball')} · 100</button><button class="tile d" onclick="openCase(500)"><b>🐧</b>${T('Арктика','Arctic')} · 500</button></div>`;
+ if(t==2)m.innerHTML=`<div class="box"><div class="big">🎄</div><p>${T('500 монет каждый день','500 coins every day')}</p><button class="go" onclick="daily()">${T('Забрать','Claim')}</button></div><div class="box"><input id="code" placeholder="${T('Промокод','Promo code')}"> <button onclick="promo()">${T('Активировать','Redeem')}</button></div><p id="msg"></p>`;
+ if(t==3){m.innerHTML=`<div class="box"><div class="big">🐻‍❄️</div><h2></h2><p>${S.turn<10000?T('Новичок','Rookie'):S.turn<100000?T('Железо','Iron'):T('Золото','Gold')}</p></div><div class="box">${T('Игр','Games')}: ${S.games}<br>${T('Выигрышей','Wins')}: ${S.wins}<br>${T('Оборот','Wagered')}: ${S.turn}<br>${T('Лучший выигрыш','Best win')}: ${S.best}</div>`;
+  m.querySelector('h2').textContent=tg?.initDataUnsafe?.user?.first_name||T('Игрок','Player')}
+ if(t==4)m.innerHTML=`<div class="box"><p>${T('Язык','Language')}</p><button class="${S.lang=='ru'?'on':''}" onclick="set('lang','ru')">Русский</button> <button class="${S.lang=='en'?'on':''}" onclick="set('lang','en')">English</button></div><div class="box"><button onclick="set('snow',!S.snow)">❄️ ${T('Снег','Snow')}: ${S.snow?T('вкл','on'):T('выкл','off')}</button> <button onclick="set('vib',!S.vib)">📳 ${T('Вибрация','Vibration')}: ${S.vib?T('вкл','on'):T('выкл','off')}</button></div>`;
 }
+function set(k,v){S[k]=v;save();if(k=='snow')snow();show(4)}
 function screen(body){$('m').innerHTML='<div class="box">'+body+'<p id="msg"></p></div>'}
 
-function slots(){screen('<div class="big" id="reel">🍒🍋⭐</div>'+stake+'<button class="go" onclick="spin()">Крутить</button><p>Три одинаковых: ×12, пара: ×1</p>')}
-function spin(){const b=bet();if(!take(b))return;const r=[0,0,0].map(()=>rnd(['🍒','🍋','⭐','💎','🔔']));
- $('reel').textContent=r.join('');const n=new Set(r).size, p=n==1?b*12:n==2?b:0;win(p,b);
- say(n==1?'Выигрыш '+p:n==2?'Ставка вернулась':'Мимо')}
+function slots(){screen('<div class="big" id="reel">🍒🍋⭐</div>'+stake()+`<button class="go" id="act" onclick="spin()">${T('Крутить','Spin')}</button><p>${T('Три одинаковых: ×12, пара: ×1','Three of a kind: ×12, pair: ×1')}</p>`)}
+function spin(){const b=bet();if(!take(b))return;busy=true;$('act').disabled=true;say('');
+ const sym=['🍒','🍋','⭐','💎','🔔'], roll=()=>[0,0,0].map(()=>rnd(sym));let i=0;
+ const timer=setInterval(()=>{const r=roll();$('reel').textContent=r.join('');if(++i<12)return;clearInterval(timer);busy=false;$('act').disabled=false;
+  const n=new Set(r).size,p=n==1?b*12:n==2?b:0;win(p,b);pop('reel');say(n==1?T('Выигрыш ','You win ')+p:n==2?T('Ставка вернулась','Bet returned'):T('Мимо','No luck'))},80)}
 
-function rocket(){screen('<div class="big" id="x">×1.00</div>'+stake+'<button class="go" id="act" onclick="fly()">Старт</button>')}
+function rocket(){screen('<div class="big">🚀</div><div class="big" id="x">×1.00</div>'+stake()+`<button class="go" id="act" onclick="fly()">${T('Старт','Start')}</button>`)}
 function fly(){const b=bet();if(!take(b))return;busy=true;
  const crash=Math.max(1,.95/(1-Math.random()));let x=1;
- const end=(t)=>{clearInterval(timer);busy=false;say(t);$('act').textContent='Старт';$('act').onclick=fly};
- const timer=setInterval(()=>{x*=1.02;if(x>=crash){$('x').textContent='💥 ×'+crash.toFixed(2);end('Ракета взорвалась');return}$('x').textContent='×'+x.toFixed(2)},100);
- say('');$('act').textContent='Забрать';$('act').onclick=()=>{const p=Math.floor(b*x);win(p,b);end('Забрали '+p)}}
+ const end=t=>{clearInterval(timer);busy=false;say(t);$('act').textContent=T('Старт','Start');$('act').onclick=fly};
+ const timer=setInterval(()=>{x*=1.02;if(x>=crash){$('x').textContent='💥 ×'+crash.toFixed(2);pop('x');buzz();end(T('Ракета взорвалась','The rocket exploded'));return}$('x').textContent='×'+x.toFixed(2)},100);
+ say('');$('act').textContent=T('Забрать','Cash out');$('act').onclick=()=>{const p=Math.floor(b*x);win(p,b);end(T('Забрали ','Cashed out ')+p)}}
 
-function mines(){screen(stake+'<button class="go" id="act" onclick="dig()">Играть</button><div class="mines" id="f"></div>')}
-function dig(){const b=bet();if(!take(b))return;busy=true;say('3 мины из 25');
+function mines(){screen(stake()+`<button class="go" id="act" onclick="dig()">${T('Играть','Play')}</button><div class="mines" id="f"></div>`)}
+function dig(){const b=bet();if(!take(b))return;busy=true;say(T('3 мины из 25','3 mines out of 25'));
  const bombs=new Set();while(bombs.size<3)bombs.add(Math.random()*25|0);
  let open=0,k=.95;const f=$('f');f.innerHTML='';
- const end=(t)=>{busy=false;[...f.children].forEach((c,i)=>{c.disabled=true;if(bombs.has(i))c.textContent='💣'});say(t);$('act').textContent='Играть';$('act').onclick=dig};
- const cash=()=>{const p=Math.floor(b*(open?k:1));if(open)win(p,b);else{S.coins+=b;S.turn-=b;S.games--;save()}end('Забрали '+p)};
+ const end=t=>{busy=false;[...f.children].forEach((c,i)=>{c.disabled=true;if(bombs.has(i))c.textContent='💣'});say(t);$('act').textContent=T('Играть','Play');$('act').onclick=dig};
+ const cash=()=>{const p=Math.floor(b*(open?k:1));if(open)win(p,b);else{S.coins+=b;S.turn-=b;S.games--;save()}end(T('Забрали ','Cashed out ')+p)};
  for(let i=0;i<25;i++){const c=document.createElement('button');f.append(c);c.onclick=()=>{
-  if(bombs.has(i))return end('Мина! Ставка сгорела');
-  c.textContent='💎';c.disabled=true;k*=(25-open)/(22-open);open++;say('Множитель ×'+k.toFixed(2));if(open==22)cash()}}
- $('act').textContent='Забрать';$('act').onclick=cash}
+  if(bombs.has(i)){buzz();return end(T('Мина! Ставка сгорела','Mine! Bet lost'))}
+  c.textContent='💎';c.disabled=true;k*=(25-open)/(22-open);open++;say(T('Множитель ×','Multiplier ×')+k.toFixed(2));if(open==22)cash()}}
+ $('act').textContent=T('Забрать','Cash out');$('act').onclick=cash}
 
 function openCase(price){if(!take(price))return;const r=Math.random();
  const [icon,k]=r<.5?['🍬',.3]:r<.8?['🧦',.8]:r<.95?['🧸',2]:r<.99?['💎',4]:['👑',20];
- const p=Math.floor(price*k);win(p,price);$('drop').textContent=icon;say('Выпало на '+p+' монет')}
-function daily(){const d=new Date().toDateString();if(S.day==d)return say('Уже получено, приходите завтра');S.day=d;S.coins+=500;save();say('+500 монет')}
-function promo(){const c=$('code').value.trim().toUpperCase();if(c!='ЗИМА')return say('Такого кода нет');if(S.promo.includes(c))return say('Код уже использован');S.promo.push(c);S.coins+=1000;save();say('+1000 монет')}
-save();show('Игры');
+ const p=Math.floor(price*k);win(p,price);$('drop').textContent=icon;pop('drop');say(T('Выпало на ','You got ')+p+T(' монет',' coins'))}
+function daily(){const d=new Date().toDateString();if(S.day==d)return say(T('Уже получено, приходите завтра','Already claimed, come back tomorrow'));S.day=d;S.coins+=500;save();say(T('+500 монет','+500 coins'))}
+function promo(){const c=$('code').value.trim().toUpperCase();if(c!='ЗИМА'&&c!='WINTER')return say(T('Такого кода нет','Unknown code'));if(S.promo.includes('ЗИМА'))return say(T('Код уже использован','Code already used'));S.promo.push('ЗИМА');S.coins+=1000;save();say(T('+1000 монет','+1000 coins'))}
+save();snow();show(0);
 </script></body></html>

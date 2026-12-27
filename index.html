@@ -115,6 +115,11 @@ body.t1{background:linear-gradient(160deg,#05060f,#171a3d 55%,#090912) fixed}bod
 .tile.art{height:210px;padding:0;border:2px solid #ffffff44}.tile.art.hero{height:230px}
 .art svg{position:absolute;inset:0;width:100%;height:100%}
 .art span{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 12px;text-align:left;font-size:19px;background:linear-gradient(#0000,#000c)}
+.pic{width:1.3em;height:1.3em;vertical-align:middle;filter:drop-shadow(0 4px 5px #0007)}
+#drop .pic{width:120px;height:120px}#strip .pic{width:68px;height:68px}#drop .win .pic{width:68px;height:68px}
+.tile.case{height:220px}.chest{display:block;width:130px;margin:14px auto 2px}.chest>svg{display:block;width:100%}
+.loot{display:flex;justify-content:center;align-items:flex-end;margin-bottom:-14px}.loot .pic{width:40px;height:40px}.loot .pic:nth-child(2){width:66px;height:66px}
+.case:active .loot{transform:translateY(-8px)}.loot{transition:transform .2s;animation:float 3s ease-in-out infinite}
 </style></head><body>
 <div id="snow"></div>
 <header><span id="title"></span><span id="bal"></span></header>
@@ -153,7 +158,7 @@ function show(t){if(busy)return say(T('Сначала закончите рау�
   <div class="stat best"><b>${GAMES[S.bg]?.[0]||'🏆'}</b><div>${T('Лучший выигрыш','Best win')}<span class="num">${S.best} <i class="cn"></i></span>${g(S.bg)}</div></div>
   <div class="grid"><div class="stat">${T('Оборот','Wagered')}<span class="num">${S.turn}</span><small><i class="cn"></i></small></div><div class="stat">${T('Игр сыграно','Games played')}<span class="num">${S.games}</span></div>
   <div class="stat">${T('Выигрышей','Wins')}<span class="num">${S.wins}</span><small>${S.games?Math.min(100,Math.round(S.wins/S.games*100)):0}% ${T('раундов','of rounds')}</small></div><div class="stat">${T('Любимая игра','Favorite game')}<span class="num">${fav?GAMES[fav[0]][0]:'—'}</span><small>${fav?g(fav[0])+' · '+Math.round(fav[1]/all*100)+'%':''}</small></div></div>
-  <div class="head">${T('Инвентарь','Inventory')}<small>${S.inv.length} · ${S.inv.reduce((a,e)=>a+e.v,0)} <i class="cn"></i></small></div><div class="items">`+S.inv.map((e,k)=>`<div><b>${e.i}</b>${nm(e.i)}<br><button onclick="sell(${k});show(3)"><i class="cn"></i> ${e.v}</button></div>`).join('')+`</div>${S.inv.length?'':'<p>'+T('Пусто. Откройте кейс','Empty. Open a case')+'</p>'}`;
+  <div class="head">${T('Инвентарь','Inventory')}<small>${S.inv.length} · ${S.inv.reduce((a,e)=>a+e.v,0)} <i class="cn"></i></small></div><div class="items">`+S.inv.map((e,k)=>`<div><b>${pic(e.i)}</b>${nm(e.i)}<br><button onclick="sell(${k});show(3)"><i class="cn"></i> ${e.v}</button></div>`).join('')+`</div>${S.inv.length?'':'<p>'+T('Пусто. Откройте кейс','Empty. Open a case')+'</p>'}`;
   m.querySelector('h2').textContent=tg?.initDataUnsafe?.user?.first_name||T('Игрок','Player')}
  if(t==4){const sw=(k,ic,ru,en)=>`<button class="row" onclick="set('${k}',!S.${k})">${ic} ${T(ru,en)}<span class="sw ${S[k]?'yes':''}"></span></button>`;
   m.innerHTML=`<div class="box"><p>${T('Язык','Language')}</p><button class="${S.lang=='ru'?'on':''}" onclick="set('lang','ru')">Русский</button> <button class="${S.lang=='en'?'on':''}" onclick="set('lang','en')">English</button><p>${T('Тема','Theme')}</p>${[['❄️','Зима','Winter'],['🌌','Ночь','Night'],['🌅','Закат','Sunset']].map((x,i)=>`<button class="${S.theme==i?'on':''}" onclick="set('theme',${i})">${x[0]} ${T(x[1],x[2])}</button> `).join('')}</div><div class="box">${sw('sound','🔊','Звуки','Sounds')+sw('vib','📳','Вибрация','Vibration')+sw('snow','❄️','Снег','Snow')+sw('confetti','🎉','Конфетти','Confetti')+sw('anim','✨','Анимации','Animations')+sw('fast','⚡','Быстрые кейсы','Fast cases')}</div><div class="box"><button onclick="reset(this)">🗑 ${T('Сбросить прогресс','Reset progress')}</button></div>`}
@@ -216,7 +221,7 @@ function dig(){const b=bet();if(!take(b))return;busy=true;say(T('Открыва�
   c.textContent='💎';c.classList.add('flip','gem');c.disabled=true;k*=(25-open)/(25-m-open);open++;say(T('Множитель ×','Multiplier ×')+k.toFixed(2));if(open==25-m)cash()}}
  $('act').textContent=T('Забрать','Cash out');$('act').onclick=cash}
 
-function strip(box,items,done){box.innerHTML='<div class="win"><div id="strip">'+items.map(i=>`<span class="${i[1]||''}">${i[0]}</span>`).join('')+'</div></div>';
+function strip(box,items,done){box.innerHTML='<div class="win"><div id="strip">'+items.map(i=>`<span class="${i[1]||''}">${pic(i[0])}</span>`).join('')+'</div></div>';
  $('strip').animate([{transform:'translateX(-40px)'},{transform:`translateX(-${30*80+40}px)`}],{duration:S.fast?900:3500,easing:'cubic-bezier(.1,.7,.1,1)',fill:'forwards'}).onfinish=done}
 const W=[35,30,20,10,4,1],V=[20,50,90,200,500,1500];
 const CASES=[{name:['Снежок','Snowball'],price:100,m:1,cls:'b',cat:'std',items:['🍬','🍪','🌷','🧸','💝','💎'],names:[['Леденец','Candy'],['Печенька','Cookie'],['Тюльпан','Tulip'],['Мишка','Teddy'],['Сердечко','Heart box'],['Алмаз','Diamond']]},
@@ -225,21 +230,63 @@ const CASES=[{name:['Снежок','Snowball'],price:100,m:1,cls:'b',cat:'std',i
 {name:['Даровой','Freebie'],price:0,m:0.2,cls:'a',cat:'free',items:['🍭','🧦','🕯️','🍊','🔔','⭐'],names:[['Карамелька','Lollipop'],['Носок','Sock'],['Свечка','Candle'],['Мандарин','Tangerine'],['Колокольчик','Bell'],['Звёздочка','Star']]},
 {name:['Новый год','New Year'],price:300,m:3,cls:'c',cat:'event',items:['❄️','⛄','🎄','🦌','🎅','🌟'],names:[['Снежинка','Snowflake'],['Снеговик','Snowman'],['Ёлка','Fir tree'],['Олень','Reindeer'],['Дед Мороз','Santa'],['Звезда ёлки','Tree star']]},
 {name:['Ночной рейс','Night flight'],price:1000,m:10,cls:'a',cat:'time',items:['🌙','☄️','🛰️','👽','🛸','🪐'],names:[['Месяц','Moon'],['Комета','Comet'],['Спутник','Satellite'],['Пришелец','Alien'],['Тарелка','UFO'],['Сатурн','Saturn']]}];
+const C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,D=(d,f)=>`<path d="${d}" fill="${f}"/>`,B=(x,y,w,h,f,r=4)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const STAR='M50 8L61 37L92 38L68 58L77 89L50 71L23 89L32 58L8 38L39 37Z',HEART='M50 88C4 56 8 18 32 18Q46 18 50 34Q54 18 68 18C92 18 96 56 50 88Z',ball=(x,y,f)=>C(x,y,13,f);
+const P={
+'🍬':D('M28 50L6 30V70ZM72 50L94 30V70Z','#ffd36b')+C(50,50,26,'#ff4f8d')+D('M34 34Q60 45 66 68','none'),
+'🍪':C(50,50,38,'#d99a4e')+[[36,36],[62,32],[68,60],[42,66],[50,49]].map(a=>C(...a,6,'#5a2f12')).join(''),
+'🌷':B(47,50,6,44,'#2fae5a')+D('M48 82Q20 80 20 56Q44 60 48 82Z','#3fd06f')+D('M28 16L40 30L50 10L60 30L72 16Q80 60 50 62Q20 60 28 16Z','#ff5c9a'),
+'🧸':C(28,24,13,'#b9773f')+C(72,24,13,'#b9773f')+C(50,68,27,'#c9874a')+C(50,40,26,'#d99a5c')+C(50,49,11,'#ffe2bd')+C(41,36,3,'#222')+C(59,36,3,'#222')+C(50,45,4,'#222'),
+'💝':D(HEART,'#ff3f6c')+B(45,22,10,62,'#ffd36b')+D('M50 24Q28 2 30 22ZM50 24Q72 2 70 22Z','#ffd36b'),
+'💎':D('M28 18H72L92 40L50 90L8 40Z','#4fd8ff')+D('M28 18L36 40H8ZM72 18L64 40H92ZM36 40L50 90L64 40Z','#bff3ff'),
+'🎈':D('M50 74Q62 84 46 96','none')+D('M50 76L42 68H58Z','#d6264a')+'<ellipse cx="50" cy="40" rx="28" ry="32" fill="#ff4f6d"/>'+C(39,27,7,'#ffc2cc'),
+'🧁':D('M26 56H74L66 92H34Z','#7a5cff')+D('M20 56Q18 38 36 38Q36 18 52 18Q70 20 66 38Q84 40 80 56Z','#ff9ec4')+C(52,16,8,'#e8173f'),
+'🌹':B(47,50,6,44,'#2a8f4a')+D('M52 76Q80 74 80 56Q56 56 52 76Z','#3fbf63')+C(50,36,28,'#d6163f')+D('M50 36Q62 30 56 46Q38 52 36 34Q40 16 62 20Q76 30 70 48','none'),
+'🎂':B(16,54,68,34,'#ff8fb6')+B(16,54,68,11,'#fff')+B(28,38,44,18,'#ffd36b')+B(47,20,6,18,'#35c6ff')+D('M50 6Q60 18 50 21Q40 18 50 6Z','#ff8a2a'),
+'🏆':D('M28 18H8Q10 46 34 46ZM72 18H92Q90 46 66 46Z','#e0a020')+D('M26 12H74Q74 60 50 62Q26 60 26 12Z','#ffd23f')+B(44,60,12,18,'#e0a020')+B(28,76,44,14,'#8a4b1a'),
+'💍':'<circle cx="50" cy="62" r="27" fill="none" stroke="#ffcf3f" stroke-width="11"/>'+D('M36 24L44 10H56L64 24L50 40Z','#7ff0ff'),
+'🧊':D('M50 10L88 30V70L50 92L12 70V30Z','#8fdcff')+D('M50 10L88 30L50 50L12 30Z','#e4f9ff')+D('M50 50L88 30V70L50 92Z','#59b8ee'),
+'🐟':D('M70 50L94 28V72Z','#ff8a2a')+'<ellipse cx="44" cy="50" rx="34" ry="24" fill="#ffb13f"/>'+C(28,43,5,'#222')+D('M46 30Q62 50 46 70','none'),
+'🐧':'<ellipse cx="50" cy="52" rx="30" ry="40" fill="#232b55"/><ellipse cx="50" cy="62" rx="20" ry="27" fill="#fff"/>'+C(40,36,5,'#fff')+C(60,36,5,'#fff')+C(41,36,2,'#000')+C(59,36,2,'#000')+D('M41 44H59L50 55ZM28 90H46L40 80ZM54 90H72L60 80Z','#ffb02e'),
+'🎁':B(16,42,68,48,'#7a5cff')+B(10,30,80,16,'#9b7dff')+B(43,30,14,60,'#ffd36b')+D('M50 30Q22 2 24 30ZM50 30Q78 2 76 30Z','#ffd36b'),
+'🔮':D('M22 92L32 72H68L78 92Z','#c9952f')+C(50,44,34,'#a45cff')+C(38,32,9,'#e7ccff'),
+'👑':D('M10 28L32 48L50 16L68 48L90 28L82 76H18Z','#ffcf3f')+B(18,74,64,14,'#e0a020')+C(50,58,8,'#e8173f')+C(30,62,5,'#35c6ff')+C(70,62,5,'#35c6ff'),
+'🍭':B(47,56,6,38,'#fff')+C(50,36,30,'#ff5c9a')+D('M50 36Q62 34 60 46Q46 58 36 40Q36 18 60 18Q80 26 76 48','none'),
+'🧦':D('M34 12H66V54L48 82Q30 98 18 80Q12 68 34 54Z','#e8364f')+B(32,8,36,16,'#fff'),
+'🕯️':B(34,38,32,54,'#fff0d0')+D('M50 6Q70 30 50 38Q30 30 50 6Z','#ff9a2a')+D('M34 38Q42 54 48 40Z','#ffe0a0'),
+'🍊':C(50,54,36,'#ff9a1f')+D('M50 20Q70 2 82 18Q66 32 50 20Z','#3fbf63')+C(36,40,7,'#ffd08a'),
+'🔔':D('M20 74Q30 66 30 44Q32 18 50 18Q68 18 70 44Q70 66 80 74Z','#ffcf3f')+C(50,82,9,'#e0a020')+C(50,14,7,'#e0a020'),
+'⭐':D(STAR,'#ffd23f'),
+'❄️':['#1d1b4a" stroke-width="12','#bff0ff" stroke-width="6'].map(c=>`<path d="M50 8V92M14 29L86 71M14 71L86 29M38 14L50 26L62 14M38 86L50 74L62 86" fill="none" stroke="${c}"/>`).join(''),
+'⛄':C(50,70,24,'#fff')+C(50,37,18,'#fff')+B(34,8,32,16,'#232b55')+B(26,20,48,6,'#232b55')+C(43,34,3,'#000')+C(57,34,3,'#000')+D('M50 40L70 45L50 47Z','#ff8a2a')+B(32,50,36,8,'#e8364f'),
+'🎄':B(43,76,14,18,'#8a4b1a')+D('M50 10L74 40H62L82 66H66L86 80H14L34 66H18L38 40H26Z','#1fa35a')+ball(40,58,'#ff4f6d')+ball(63,70,'#ffd36b'),
+'🦌':D('M34 36L14 24L18 8M22 26L8 28M66 36L86 24L82 8M78 26L92 28','none')+'<ellipse cx="50" cy="58" rx="24" ry="32" fill="#a8672f"/>'+C(40,48,4,'#000')+C(60,48,4,'#000')+C(50,76,10,'#e8173f'),
+'🎅':C(50,54,26,'#ffcfa8')+D('M24 58Q50 110 76 58Q50 74 24 58Z','#fff')+D('M22 38Q40 0 78 24L84 40Z','#e8364f')+B(20,32,60,11,'#fff')+C(84,42,8,'#fff')+C(41,52,3,'#000')+C(59,52,3,'#000'),
+'🌟':C(50,52,44,'#fff3b033')+D(STAR,'#fff06b')+C(50,52,11,'#ff9a2a'),
+'🌙':D('M62 10Q20 14 16 52Q22 92 62 90Q84 88 92 70Q50 78 46 46Q46 22 62 10Z','#ffe27a'),
+'☄️':D('M6 8L76 46L54 76Z','#ff8a2a')+D('M24 26L72 52L58 68Z','#ffe066')+C(68,66,22,'#8d6e63')+C(62,60,5,'#5d4037')+C(76,72,6,'#5d4037'),
+'🛰️':B(4,38,28,24,'#35a0ff')+B(68,38,28,24,'#35a0ff')+B(34,32,32,36,'#dfe6f5')+C(50,50,9,'#ffcf3f')+D('M50 32V14M30 50H36M64 50H70','none')+C(50,12,6,'#ff4f6d'),
+'👽':D('M50 92Q14 62 14 40Q18 8 50 8Q82 8 86 40Q86 62 50 92Z','#7ee36b')+D('M24 40Q44 40 44 60Q24 58 24 40ZM76 40Q56 40 56 60Q76 58 76 40Z','#141a2e'),
+'🛸':D('M34 78L20 96H80L66 78Z','#fff06b55')+'<ellipse cx="50" cy="42" rx="24" ry="24" fill="#8ff6ff"/><ellipse cx="50" cy="60" rx="46" ry="18" fill="#9aa6d8"/>'+[22,50,78].map(x=>C(x,62,5,'#ffd36b')).join(''),
+'🪐':C(50,50,28,'#ffb45c')+D('M28 36Q50 44 72 36','none')+'<ellipse cx="50" cy="54" rx="46" ry="12" fill="none" stroke="#ffe0a0" stroke-width="7" transform="rotate(-18 50 54)"/>'};
+const pic=e=>P[e]?`<svg class="pic" viewBox="0 0 100 100" stroke="#1d1b4a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${P[e]}</svg>`:e;
+const CC={b:['#59c8ff','#1d4fa8'],c:['#ff7aa2','#97204f'],d:['#4fe3ad','#0e6a5c'],a:['#a98bff','#412393']};
+const chest=c=>{const[l,d]=CC[c.cls];return `<span class="chest"><span class="loot">${pic(c.items[3])}${pic(c.items[5])}${pic(c.items[4])}</span><svg viewBox="0 0 120 70" stroke="#1d1b4a" stroke-width="3" stroke-linejoin="round">${B(10,18,100,48,d,10)+B(4,8,112,20,l,9)+B(24,8,12,58,'#ffd36b',2)+B(84,8,12,58,'#ffd36b',2)+B(48,20,24,24,'#ffd36b',7)+C(60,32,5,d)}</svg></span>`};
 const nm=i=>{for(const c of CASES){const k=c.items.indexOf(i);if(k>=0)return T(...c.names[k])}return ''};
 let cat='all';
 const freeLeft=()=>Math.max(0,(S.free||0)+864e5-Date.now());
 const hm=ms=>Math.floor(ms/36e5)+T('ч ','h ')+Math.ceil(ms%36e5/6e4)+T('м','m');
 function weekLeft(){const d=new Date(),e=new Date(d);e.setDate(d.getDate()+(8-d.getDay()||7));e.setHours(0,0,0,0);return e-d}
 function casesHtml(){const cats=[['all','Все','All'],['free','Бесплатные','Free'],['time','Временные','Limited'],['event','Событие','Event'],['std','Обычные','Classic']];
- return '<div class="hist">'+cats.map(c=>`<button class="${cat==c[0]?'on':''}" onclick="cat='${c[0]}';show(1)">${T(c[1],c[2])}</button>`).join('')+'</div><div class="grid">'+CASES.map((c,i)=>cat!='all'&&c.cat!=cat?'':`<button class="tile case ${c.cls}" onclick="casePage(${i})">${c.cat=='time'?`<em>⏳ ${hm(weekLeft())}</em>`:c.cat=='event'?'<em>🎄</em>':''}<span class="ico"><u>${c.items[3]}</u><b>${c.items[5]}</b><u>${c.items[4]}</u></span>${T(...c.name)}<br><small>${c.price?c.price+' <i class="cn"></i>':freeLeft()?hm(freeLeft()):T('Бесплатно','Free')}</small></button>`).join('')+'</div>'}
+ return '<div class="hist">'+cats.map(c=>`<button class="${cat==c[0]?'on':''}" onclick="cat='${c[0]}';show(1)">${T(c[1],c[2])}</button>`).join('')+'</div><div class="grid">'+CASES.map((c,i)=>cat!='all'&&c.cat!=cat?'':`<button class="tile case ${c.cls}" onclick="casePage(${i})">${c.cat=='time'?`<em>⏳ ${hm(weekLeft())}</em>`:c.cat=='event'?'<em>🎄</em>':''}${chest(c)}${T(...c.name)}<br><small>${c.price?c.price+' <i class="cn"></i>':freeLeft()?hm(freeLeft()):T('Бесплатно','Free')}</small></button>`).join('')+'</div>'}
 function casePage(i){cur='case';const c=CASES[i],m=c.m;
- screen(`<button onclick="show(1)">← ${T('Назад','Back')}</button><h2>${T(...c.name)}</h2><div id="drop" class="big">${c.items[5]}</div><button class="go" id="act" onclick="openCase(${i})">${c.price?T('Открыть за ','Open for ')+c.price:T('Открыть бесплатно','Open for free')}</button><p id="msg"></p><p>${T('Что внутри и шансы','Contents and odds')}</p><div class="items">`+c.items.map((e,k)=>`<div><b>${e}</b>${T(...c.names[k])}<br><i class="cn"></i> ${V[k]*m}<br>${W[k]}%</div>`).join('')+'</div>');
+ screen(`<button onclick="show(1)">← ${T('Назад','Back')}</button><h2>${T(...c.name)}</h2><div id="drop" class="big">${pic(c.items[5])}</div><button class="go" id="act" onclick="openCase(${i})">${c.price?T('Открыть за ','Open for ')+c.price:T('Открыть бесплатно','Open for free')}</button><p id="msg"></p><p>${T('Что внутри и шансы','Contents and odds')}</p><div class="items">`+c.items.map((e,k)=>`<div><b>${pic(e)}</b>${T(...c.names[k])}<br><i class="cn"></i> ${V[k]*m}<br>${W[k]}%</div>`).join('')+'</div>');
  document.querySelectorAll('#msg')[1]?.remove()}
 function openCase(i){const c=CASES[i];if(busy)return;if(c.price){if(!take(c.price))return}else{if(freeLeft())return say(T('Снова через ','Again in ')+hm(freeLeft()));S.free=Date.now();S.games++;count(1);save()}busy=true;$('act').disabled=true;
  const roll=()=>{let r=Math.random()*100,k=0;while(r>=W[k])r-=W[k++];return[c.items[k],'',V[k]*c.m]};
  const items=Array.from({length:35},roll),got=items[30];$('drop').className='';say(T('Открываем…','Opening…'));
  strip($('drop'),items,()=>{busy=false;$('act').disabled=false;const it={i:got[0],v:got[2]};S.inv.push(it);S.cr+=it.v;if(it.v>c.price){S.wins++;if(it.v>S.best){S.best=it.v;S.bg=cur}party()}save();
-  $('msg').innerHTML=`${it.i} ${nm(it.i)}<br>${T('Добавлено в инвентарь','Added to inventory')}<br><br><button onclick="sell(S.inv.indexOf(last));say(T('Продано','Sold'))">${T('Продать за ','Sell for ')}${it.v}</button>`;last=it})}
+  $('msg').innerHTML=`${pic(it.i)}<br>${nm(it.i)}<br>${T('Добавлено в инвентарь','Added to inventory')}<br><br><button onclick="sell(S.inv.indexOf(last));say(T('Продано','Sold'))">${T('Продать за ','Sell for ')}${it.v}</button>`;last=it})}
 
 const RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],col=n=>n==0?'z':RED.includes(n)?'r':'k';
 const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
@@ -278,16 +325,16 @@ function upgrade(){if(busy)return;pickI=Math.min(pickI,Math.max(0,S.inv.length-1
  const it=S.inv[pickI],list=GIFTS.filter(g=>g.v>it.v).sort((x,y)=>asc?x.v-y.v:y.v-x.v);
  if(!list.some(g=>g.v==goal&&g.i==GIFTS[goalI]?.i))goalI=list.length?GIFTS.indexOf(list[0]):-1;
  const g=GIFTS[goalI];goal=g?g.v:0;extra=Math.min(extra,S.coins,Math.max(0,goal-it.v));
- screen(`<div class="duel"><div><b>${it.i}</b><i class="cn"></i> ${it.v}</div><span>➜</span><div class="to"><b>${g?g.i:'?'}</b><i class="cn"></i> ${g?g.v:''}</div></div>`+
+ screen(`<div class="duel"><div><b>${pic(it.i)}</b><i class="cn"></i> ${it.v}</div><span>➜</span><div class="to"><b>${g?pic(g.i):'?'}</b><i class="cn"></i> ${g?g.v:''}</div></div>`+
  (g?`<div id="dial"><div id="pct"></div><div id="arrow"></div></div><p>${T('Добавить из баланса','Add from balance')}: <i class="cn"></i> <b id="ex"></b></p><input type="range" class="range" min="0" max="${Math.min(S.coins,goal-it.v)}" value="${extra}" oninput="extra=+this.value;odds()"><p><button class="go" id="act" onclick="doUp()">${T('Улучшить','Upgrade')}</button></p>`:`<p>${T('Дороже подарков нет','No pricier gifts')}</p>`)+
- `<p>${T('Ваш предмет','Your item')}</p><div class="items">`+S.inv.map((e,k)=>`<button class="${k==pickI?'on':''}" onclick="pickI=${k};extra=0;upgrade()"><b>${e.i}</b>${e.v}</button>`).join('')+
- `</div><p>${T('Желаемый подарок','Target gift')} <button onclick="asc=!asc;upgrade()">${asc?T('Сначала дешёвые','Cheapest first'):T('Сначала дорогие','Priciest first')}</button></p><div class="items">`+list.map(x=>`<button class="${GIFTS.indexOf(x)==goalI?'on':''}" onclick="goalI=${GIFTS.indexOf(x)};goal=${x.v};upgrade()"><b>${x.i}</b><i class="cn"></i> ${x.v}</button>`).join('')+'</div>');
+ `<p>${T('Ваш предмет','Your item')}</p><div class="items">`+S.inv.map((e,k)=>`<button class="${k==pickI?'on':''}" onclick="pickI=${k};extra=0;upgrade()"><b>${pic(e.i)}</b>${e.v}</button>`).join('')+
+ `</div><p>${T('Желаемый подарок','Target gift')} <button onclick="asc=!asc;upgrade()">${asc?T('Сначала дешёвые','Cheapest first'):T('Сначала дорогие','Priciest first')}</button></p><div class="items">`+list.map(x=>`<button class="${GIFTS.indexOf(x)==goalI?'on':''}" onclick="goalI=${GIFTS.indexOf(x)};goal=${x.v};upgrade()"><b>${pic(x.i)}</b><i class="cn"></i> ${x.v}</button>`).join('')+'</div>');
  if(g)odds()}
 let goalI=-1;
 const chance=()=>Math.min(90,90*(S.inv[pickI].v+extra)/goal);
 function odds(){const c=chance();$('ex').textContent=extra;$('pct').textContent=c.toFixed(1)+'%';$('dial').style.background=`conic-gradient(#3fe0a0,#35c6ff ${c}%,#ffffff18 ${c}%)`}
 function doUp(){if(busy||extra>S.coins)return;busy=true;$('act').disabled=true;const c=chance(),r=Math.random(),ok=r<c/100,g=GIFTS[goalI];
  S.coins-=extra;S.turn+=extra;S.cs+=extra;cur='up';S.games++;count(1);if(ok){S.inv[pickI]={i:g.i,v:g.v};S.wins++}else S.inv.splice(pickI,1);extra=0;save();
- $('arrow').animate([{transform:`rotate(${turnDeg}deg)`},{transform:`rotate(${2160+r*360}deg)`}],{duration:4500,easing:'cubic-bezier(.1,.7,.1,1)',fill:'forwards'}).onfinish=()=>{busy=false;if(ok){party();buzz()}upgrade();say(ok?T('Успех! Получен ','Success! You got ')+g.i:T('Не повезло, предмет сгорел','No luck, item lost'))}}
+ $('arrow').animate([{transform:`rotate(${turnDeg}deg)`},{transform:`rotate(${2160+r*360}deg)`}],{duration:4500,easing:'cubic-bezier(.1,.7,.1,1)',fill:'forwards'}).onfinish=()=>{busy=false;if(ok){party();buzz()}upgrade();say(ok?T('Успех! Получен ','Success! You got ')+nm(g.i):T('Не повезло, предмет сгорел','No luck, item lost'))}}
 save();apply();show(0);
 </script></body></html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сугроб</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;background:#10283a;color:#eef8ff;font:16px system-ui,sans-serif;padding:12px 12px 90px}
+header{display:flex;justify-content:space-between;font-size:20px;font-weight:800;margin-bottom:12px}
+button,input{font:inherit;border:0;border-radius:14px;padding:12px;color:#eef8ff;background:#1d4058}
+button{font-weight:700;cursor:pointer}.go{background:#ffb84d;color:#2b1800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{height:130px;font-size:18px}.tile b{display:block;font-size:48px}
+.box{background:#173449;border-radius:18px;padding:16px;margin-bottom:12px;text-align:center}
+.big{font-size:52px;margin:12px}
+input{width:110px}
+.mines{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}.mines button{aspect-ratio:1;padding:0;font-size:24px}
+nav{position:fixed;left:8px;right:8px;bottom:8px;display:flex;background:#eef8ff;border-radius:22px;padding:6px}
+nav button{flex:1;background:none;color:#10283a;padding:10px 0}nav .on{background:#ffb84d}
+</style></head><body>
+<header><span>❄️ Сугроб</span><span id="bal"></span></header>
+<main id="m"></main><nav id="nav"></nav>
+<script>
+const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const KEY='sugrob', fresh={coins:1000,day:'',games:0,wins:0,turn:0,best:0,promo:[]};
+let S={...fresh}; try{S={...fresh,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const $=id=>document.getElementById(id);
+let busy=false, tab='Игры';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} $('bal').textContent='🪙 '+S.coins}
+function say(t){const e=$('msg'); if(e)e.textContent=t}
+function take(n){if(!Number.isInteger(n)||n<1||n>S.coins){say('Ставка от 1 до вашего баланса');return false}S.coins-=n;S.turn+=n;S.games++;save();return true}
+function win(sum,bet){S.coins+=sum;if(sum>bet){S.wins++;S.best=Math.max(S.best,sum)}save()}
+const bet=()=>Number($('bet').value);
+const stake='<input id="bet" type="number" value="50" min="1"> ';
+const rnd=a=>a[Math.random()*a.length|0];
+
+function show(t){if(busy)return say('Сначала закончите раунд');tab=t;
+ $('nav').innerHTML=['Игры','Кейсы','Бонусы','Профиль'].map(n=>`<button class="${n==t?'on':''}" onclick="show('${n}')">${n}</button>`).join('');
+ const m=$('m');
+ if(t=='Игры')m.innerHTML='<div class="grid"><button class="tile" onclick="rocket()"><b>🚀</b>Ракетка</button><button class="tile" onclick="mines()"><b>💣</b>Мины</button><button class="tile" onclick="slots()"><b>🎰</b>Слоты</button></div>';
+ if(t=='Кейсы')m.innerHTML='<div class="box"><div class="big" id="drop">🎁</div><p id="msg">Выберите кейс</p></div><div class="grid">'+[['Снежок',100],['Арктика',500]].map(c=>`<button onclick="openCase(${c[1]})">${c[0]}<br>🪙 ${c[1]}</button>`).join('')+'</div>';
+ if(t=='Бонусы')m.innerHTML='<div class="box"><p>500 монет каждый день</p><button class="go" onclick="daily()">Забрать</button></div><div class="box"><input id="code" placeholder="Промокод"> <button onclick="promo()">Активировать</button></div><p id="msg"></p>';
+ if(t=='Профиль'){const name=tg?.initDataUnsafe?.user?.first_name||'Игрок';
+  m.innerHTML='<div class="box"><h2></h2><p>'+(S.turn<10000?'Новичок':S.turn<100000?'Железо':'Золото')+`</p></div><div class="box">Игр: ${S.games}<br>Выигрышей: ${S.wins}<br>Оборот: ${S.turn}<br>Лучший выигрыш: ${S.best}</div>`;
+  m.querySelector('h2').textContent=name}
+}
+function screen(body){$('m').innerHTML='<div class="box">'+body+'<p id="msg"></p></div>'}
+
+function slots(){screen('<div class="big" id="reel">🍒🍋⭐</div>'+stake+'<button class="go" onclick="spin()">Крутить</button><p>Три одинаковых: ×12, пара: ×1</p>')}
+function spin(){const b=bet();if(!take(b))return;const r=[0,0,0].map(()=>rnd(['🍒','🍋','⭐','💎','🔔']));
+ $('reel').textContent=r.join('');const n=new Set(r).size, p=n==1?b*12:n==2?b:0;win(p,b);
+ say(n==1?'Выигрыш '+p:n==2?'Ставка вернулась':'Мимо')}
+
+function rocket(){screen('<div class="big" id="x">×1.00</div>'+stake+'<button class="go" id="act" onclick="fly()">Старт</button>')}
+function fly(){const b=bet();if(!take(b))return;busy=true;
+ const crash=Math.max(1,.95/(1-Math.random()));let x=1;
+ const end=(t)=>{clearInterval(timer);busy=false;say(t);$('act').textContent='Старт';$('act').onclick=fly};
+ const timer=setInterval(()=>{x*=1.02;if(x>=crash){$('x').textContent='💥 ×'+crash.toFixed(2);end('Ракета взорвалась');return}$('x').textContent='×'+x.toFixed(2)},100);
+ say('');$('act').textContent='Забрать';$('act').onclick=()=>{const p=Math.floor(b*x);win(p,b);end('Забрали '+p)}}
+
+function mines(){screen(stake+'<button class="go" id="act" onclick="dig()">Играть</button><div class="mines" id="f"></div>')}
+function dig(){const b=bet();if(!take(b))return;busy=true;say('3 мины из 25');
+ const bombs=new Set();while(bombs.size<3)bombs.add(Math.random()*25|0);
+ let open=0,k=.95;const f=$('f');f.innerHTML='';
+ const end=(t)=>{busy=false;[...f.children].forEach((c,i)=>{c.disabled=true;if(bombs.has(i))c.textContent='💣'});say(t);$('act').textContent='Играть';$('act').onclick=dig};
+ const cash=()=>{const p=Math.floor(b*(open?k:1));if(open)win(p,b);else{S.coins+=b;S.turn-=b;S.games--;save()}end('Забрали '+p)};
+ for(let i=0;i<25;i++){const c=document.createElement('button');f.append(c);c.onclick=()=>{
+  if(bombs.has(i))return end('Мина! Ставка сгорела');
+  c.textContent='💎';c.disabled=true;k*=(25-open)/(22-open);open++;say('Множитель ×'+k.toFixed(2));if(open==22)cash()}}
+ $('act').textContent='Забрать';$('act').onclick=cash}
+
+function openCase(price){if(!take(price))return;const r=Math.random();
+ const [icon,k]=r<.5?['🍬',.3]:r<.8?['🧦',.8]:r<.95?['🧸',2]:r<.99?['💎',4]:['👑',20];
+ const p=Math.floor(price*k);win(p,price);$('drop').textContent=icon;say('Выпало на '+p+' монет')}
+function daily(){const d=new Date().toDateString();if(S.day==d)return say('Уже получено, приходите завтра');S.day=d;S.coins+=500;save();say('+500 монет')}
+function promo(){const c=$('code').value.trim().toUpperCase();if(c!='ЗИМА')return say('Такого кода нет');if(S.promo.includes(c))return say('Код уже использован');S.promo.push(c);S.coins+=1000;save();say('+1000 монет')}
+save();show('Игры');
+</script></body></html>

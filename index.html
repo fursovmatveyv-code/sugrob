@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Сугроб</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Unbounded:wght@700;800&display=swap" rel="stylesheet">
 <style>
 body{margin:0;min-height:100vh;background:linear-gradient(160deg,#1b1f5e,#0e3a5c 55%,#1a1440) fixed;color:#fff;font:16px system-ui,sans-serif;padding:12px 12px 100px}
 header{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:800;margin-bottom:14px}
@@ -68,13 +69,20 @@ body{padding-top:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-
 #pct{position:absolute;inset:18px;border-radius:50%;background:#14143c;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800}
 #arrow:after{top:-16px;color:#ffd36b;font-size:34px}
 .range{width:90%;accent-color:#ffb84d}
+body,button,input{font-family:Nunito,system-ui,sans-serif;font-weight:800}
+h2,header,.big,#pct,.tile,.num,.head{font-family:Unbounded,Nunito,system-ui,sans-serif;font-weight:800}
+header{font-size:20px}.tile{font-size:16px}h2{font-size:21px}
+.head{display:flex;justify-content:space-between;align-items:center;font-size:21px;margin:20px 4px 12px;text-align:left}.head small{font:800 14px Nunito,sans-serif;color:#a9b4e0}
+.stat{background:#222847;border:1px solid #3a4470;border-radius:24px;padding:18px;color:#a9b4e0;text-align:left}.stat .num{display:block;font-size:28px;color:#fff;margin:6px 0}.stat small{font-size:14px}
+.best{display:flex;gap:18px;align-items:center;margin-bottom:12px;border-color:#8a743c;background:linear-gradient(135deg,#4a4438,#222847 55%)}.best>b{font-size:52px;background:#2c3355;border-radius:22px;padding:14px}.best .num{color:#ffd36b;font-size:36px}
+.items div{background:linear-gradient(#3152a8,#222847);border-bottom:5px solid #3b7bff;border-radius:20px}
 </style></head><body>
 <div id="snow"></div>
 <header><span id="title"></span><span id="bal"></span></header>
 <main id="m"></main><nav id="nav"></nav>
 <script>
 const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
-const KEY='sugrob', fresh={coins:1000,day:'',games:0,wins:0,turn:0,best:0,inv:[],chips:0,promo:[],lang:'ru',snow:true,vib:true};
+const KEY='sugrob', fresh={coins:1000,day:'',games:0,wins:0,turn:0,best:0,bg:'',by:{},inv:[],chips:0,promo:[],lang:'ru',snow:true,vib:true};
 let S={...fresh}; try{S={...fresh,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const $=id=>document.getElementById(id), T=(ru,en)=>S.lang=='en'?en:ru;
 let busy=false, tab=0;
@@ -82,8 +90,11 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} $('ba
 function say(t){const e=$('msg'); if(e)e.textContent=t}
 function buzz(){if(S.vib)navigator.vibrate?.(60)}
 function pop(id){const e=$(id);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
-function take(n){if(!Number.isInteger(n)||n<1||n>S.coins){say(T('Ставка от 1 до вашего баланса','Bet from 1 up to your balance'));return false}S.coins-=n;S.turn+=n;S.games++;save();return true}
-function win(sum,bet){S.coins+=sum;if(sum>bet){S.wins++;S.best=Math.max(S.best,sum);buzz()}save()}
+let cur='';
+const GAMES={slots:['🎰','Слоты','Slots'],rocket:['🚀','Ракетка','Rocket'],mines:['💣','Мины','Mines'],case:['🎁','Кейсы','Cases'],chips:['🎲','Рулетка','Roulette'],up:['⬆️','Апгрейд','Upgrade']};
+function count(d){S.by[cur]=Math.max(0,(S.by[cur]||0)+d)}
+function take(n){if(!Number.isInteger(n)||n<1||n>S.coins){say(T('Ставка от 1 до вашего баланса','Bet from 1 up to your balance'));return false}S.coins-=n;S.turn+=n;S.games++;count(1);save();return true}
+function win(sum,bet){S.coins+=sum;if(sum>bet){S.wins++;if(sum>S.best){S.best=sum;S.bg=cur}buzz()}save()}
 const bet=()=>Number($('bet').value);
 const stake=()=>'<input id="bet" type="number" value="50" min="1" aria-label="'+T('Ставка','Bet')+'"> ';
 const rnd=a=>a[Math.random()*a.length|0];
@@ -97,15 +108,20 @@ function show(t){if(busy)return say(T('Сначала закончите рау�
  if(t==0)m.innerHTML=`<div class="grid"><button class="tile a hero" onclick="rocket()"><b>🚀</b>${T('Ракетка','Rocket')}</button><button class="tile b" onclick="mines()"><b>💣</b>${T('Мины','Mines')}</button><button class="tile c" onclick="slots()"><b>🎰</b>${T('Слоты','Slots')}</button><button class="tile d" onclick="casino()"><b>🎲</b>${T('Фишки','Chips')}</button><button class="tile a" onclick="upgrade()"><b>⬆️</b>${T('Апгрейд','Upgrade')}</button></div>`;
  if(t==1)m.innerHTML='<div class="grid">'+CASES.map((c,i)=>`<button class="tile ${c.cls}" onclick="casePage(${i})"><b>${c.items[5][0]}</b>${T(...c.name)} · ${c.price}</button>`).join('')+'</div>';
  if(t==2)m.innerHTML=`<div class="box"><div class="big">🎄</div><p>${T('500 монет каждый день','500 coins every day')}</p><button class="go" onclick="daily()">${T('Забрать','Claim')}</button></div><div class="box"><input id="code" placeholder="${T('Промокод','Promo code')}"> <button onclick="promo()">${T('Активировать','Redeem')}</button></div><p id="msg"></p>`;
- if(t==3){m.innerHTML=`<div class="box"><div class="big">🐻‍❄️</div><h2></h2><p>${S.turn<10000?T('Новичок','Rookie'):S.turn<100000?T('Железо','Iron'):T('Золото','Gold')}</p></div><div class="box">${T('Игр','Games')}: ${S.games}<br>${T('Выигрышей','Wins')}: ${S.wins}<br>${T('Оборот','Wagered')}: ${S.turn}<br>${T('Лучший выигрыш','Best win')}: ${S.best}</div>`;
-  m.insertAdjacentHTML('beforeend',`<div class="box"><p>${T('Инвентарь','Inventory')}</p><div class="items">`+S.inv.map((e,k)=>`<div><b>${e.i}</b><button onclick="sell(${k});show(3)"><i class="cn"></i> ${e.v}</button></div>`).join('')+`</div>${S.inv.length?'':T('Пусто. Откройте кейс','Empty. Open a case')}</div>`);
+ if(t==3){const fav=Object.entries(S.by).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1])[0],all=Object.values(S.by).reduce((a,b)=>a+b,0),g=k=>GAMES[k]?T(GAMES[k][1],GAMES[k][2]):'';
+  m.innerHTML=`<div class="box"><div class="big">🐻‍❄️</div><h2></h2><p>${S.turn<10000?T('Новичок','Rookie'):S.turn<100000?T('Железо','Iron'):T('Золото','Gold')}</p></div>
+  <div class="head">${T('Моя статистика','My stats')}<small>${T('за всё время','all time')}</small></div>
+  <div class="stat best"><b>${GAMES[S.bg]?.[0]||'🏆'}</b><div>${T('Лучший выигрыш','Best win')}<span class="num">${S.best} <i class="cn"></i></span>${g(S.bg)}</div></div>
+  <div class="grid"><div class="stat">${T('Оборот','Wagered')}<span class="num">${S.turn}</span><small><i class="cn"></i></small></div><div class="stat">${T('Игр сыграно','Games played')}<span class="num">${S.games}</span></div>
+  <div class="stat">${T('Выигрышей','Wins')}<span class="num">${S.wins}</span><small>${S.games?Math.min(100,Math.round(S.wins/S.games*100)):0}% ${T('раундов','of rounds')}</small></div><div class="stat">${T('Любимая игра','Favorite game')}<span class="num">${fav?GAMES[fav[0]][0]:'—'}</span><small>${fav?g(fav[0])+' · '+Math.round(fav[1]/all*100)+'%':''}</small></div></div>
+  <div class="head">${T('Инвентарь','Inventory')}<small>${S.inv.length} · ${S.inv.reduce((a,e)=>a+e.v,0)} <i class="cn"></i></small></div><div class="items">`+S.inv.map((e,k)=>`<div><b>${e.i}</b><button onclick="sell(${k});show(3)"><i class="cn"></i> ${e.v}</button></div>`).join('')+`</div>${S.inv.length?'':'<p>'+T('Пусто. Откройте кейс','Empty. Open a case')+'</p>'}`;
   m.querySelector('h2').textContent=tg?.initDataUnsafe?.user?.first_name||T('Игрок','Player')}
  if(t==4)m.innerHTML=`<div class="box"><p>${T('Язык','Language')}</p><button class="${S.lang=='ru'?'on':''}" onclick="set('lang','ru')">Русский</button> <button class="${S.lang=='en'?'on':''}" onclick="set('lang','en')">English</button></div><div class="box"><button onclick="set('snow',!S.snow)">❄️ ${T('Снег','Snow')}: ${S.snow?T('вкл','on'):T('выкл','off')}</button> <button onclick="set('vib',!S.vib)">📳 ${T('Вибрация','Vibration')}: ${S.vib?T('вкл','on'):T('выкл','off')}</button></div>`;
 }
 function set(k,v){S[k]=v;save();if(k=='snow')snow();show(4)}
 function screen(body){$('m').innerHTML='<div class="box">'+body+'<p id="msg"></p></div>'}
 
-function slots(){screen('<div class="reels"><span>🍒</span><span>🍋</span><span>⭐</span></div>'+stake()+`<button class="go" id="act" onclick="spin()">${T('Крутить','Spin')}</button><p>${T('Три одинаковых: ×12, пара: ×1','Three of a kind: ×12, pair: ×1')}</p>`)}
+function slots(){cur='slots';screen('<div class="reels"><span>🍒</span><span>🍋</span><span>⭐</span></div>'+stake()+`<button class="go" id="act" onclick="spin()">${T('Крутить','Spin')}</button><p>${T('Три одинаковых: ×12, пара: ×1','Three of a kind: ×12, pair: ×1')}</p>`)}
 function spin(){const b=bet();if(!take(b))return;busy=true;$('act').disabled=true;say('');
  const sym=['🍒','🍋','⭐','💎','🔔'],els=[...document.querySelectorAll('.reels span')],r=[0,0,0].map(()=>rnd(sym));let i=0;
  els.forEach(e=>e.className='roll');
@@ -116,7 +132,7 @@ function spin(){const b=bet();if(!take(b))return;busy=true;$('act').disabled=tru
 const hash=n=>{let a=Math.imul(n^(n>>>16),0x45d9f3b);a=Math.imul(a^(a>>>16),0x45d9f3b);return((a^(a>>>16))>>>0)/4294967296};
 const crashOf=n=>Math.min(15,Math.max(1,.95/(1-hash(n))));
 let loop,mine=null;
-function rocket(){screen(`<div class="hist" id="h"></div><div class="sky" id="sky"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path id="line" fill="none" stroke="#ffd36b" stroke-width="2"/></svg><div class="big" id="x"></div><span id="ship"><svg viewBox="0 0 64 80"><path class="fire" d="M24 54Q32 90 40 54Z" fill="#ff8a2a"/><path class="fire" d="M28 54Q32 72 36 54Z" fill="#ffe66b"/><path d="M20 36L6 58L22 52ZM44 36L58 58L42 52Z" fill="#ff4f6d"/><path d="M32 2C48 16 46 40 42 55H22C18 40 16 16 32 2Z" fill="#eef6ff"/><path d="M32 2C39 8 42 14 43 19H21C22 14 25 8 32 2Z" fill="#ff4f6d"/><circle cx="32" cy="30" r="8" fill="#35c6ff" stroke="#26336b" stroke-width="3"/></svg></span></div><p></p>`+stake()+'<button class="go" id="act" onclick="rocketAct()"></button><p>'+T('Автозабор на ×','Auto cash out at ×')+' <input id="auto" type="number" step="0.1" min="1.01" max="15" placeholder="2.00"></p>');clearInterval(loop);loop=setInterval(tick,50);tick()}
+function rocket(){cur='rocket';screen(`<div class="hist" id="h"></div><div class="sky" id="sky"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path id="line" fill="none" stroke="#ffd36b" stroke-width="2"/></svg><div class="big" id="x"></div><span id="ship"><svg viewBox="0 0 64 80"><path class="fire" d="M24 54Q32 90 40 54Z" fill="#ff8a2a"/><path class="fire" d="M28 54Q32 72 36 54Z" fill="#ffe66b"/><path d="M20 36L6 58L22 52ZM44 36L58 58L42 52Z" fill="#ff4f6d"/><path d="M32 2C48 16 46 40 42 55H22C18 40 16 16 32 2Z" fill="#eef6ff"/><path d="M32 2C39 8 42 14 43 19H21C22 14 25 8 32 2Z" fill="#ff4f6d"/><circle cx="32" cy="30" r="8" fill="#35c6ff" stroke="#26336b" stroke-width="3"/></svg></span></div><p></p>`+stake()+'<button class="go" id="act" onclick="rocketAct()"></button><p>'+T('Автозабор на ×','Auto cash out at ×')+' <input id="auto" type="number" step="0.1" min="1.01" max="15" placeholder="2.00"></p>');clearInterval(loop);loop=setInterval(tick,50);tick()}
 function now(){const t=Date.now();return{n:Math.floor(t/22000),el:t%22000/1000}}
 function tick(){if(!$('sky'))return clearInterval(loop);
  const{n,el}=now(),c=crashOf(n),t=el-6,x=Math.exp(.2*Math.max(0,t)),dead=t>=0&&x>=c,ship=$('ship'),act=$('act');
@@ -137,13 +153,13 @@ function rocketAct(){const{n,el}=now(),t=el-6;
  const p=Math.floor(mine.b*x);win(p,mine.b);mine=null;busy=false;party();say(T('Забрали ','Cashed out ')+p)}
 
 let bombCount=3;
-function mines(){screen(`<p>${T('Сколько мин','Number of mines')}</p>`+[1,3,5].map(n=>`<button class="pick ${n==bombCount?'on':''}" onclick="pick(this,${n})">${n} 💣</button> `).join('')+'<p></p>'+stake()+`<button class="go" id="act" onclick="dig()">${T('Играть','Play')}</button><div class="mines" id="f"></div>`)}
+function mines(){cur='mines';screen(`<p>${T('Сколько мин','Number of mines')}</p>`+[1,3,5].map(n=>`<button class="pick ${n==bombCount?'on':''}" onclick="pick(this,${n})">${n} 💣</button> `).join('')+'<p></p>'+stake()+`<button class="go" id="act" onclick="dig()">${T('Играть','Play')}</button><div class="mines" id="f"></div>`)}
 function pick(el,n){if(busy)return;bombCount=n;document.querySelectorAll('.pick').forEach(e=>e.classList.toggle('on',e==el))}
 function dig(){const b=bet();if(!take(b))return;busy=true;say(T('Открывайте клетки','Open the tiles'));
  const m=bombCount,bombs=new Set();while(bombs.size<m)bombs.add(Math.random()*25|0);
  let open=0,k=.95;const f=$('f');f.innerHTML='';
  const end=t=>{busy=false;[...f.children].forEach((c,i)=>{c.disabled=true;if(bombs.has(i)){c.textContent='💣';c.classList.add('flip')}});say(t);$('act').textContent=T('Играть','Play');$('act').onclick=dig};
- const cash=()=>{const p=Math.floor(b*(open?k:1));if(open){win(p,b);party()}else{S.coins+=b;S.turn-=b;S.games--;save()}end(T('Забрали ','Cashed out ')+p)};
+ const cash=()=>{const p=Math.floor(b*(open?k:1));if(open){win(p,b);party()}else{S.coins+=b;S.turn-=b;S.games--;count(-1);save()}end(T('Забрали ','Cashed out ')+p)};
  for(let i=0;i<25;i++){const c=document.createElement('button');f.append(c);c.onclick=()=>{
   if(bombs.has(i)){buzz();return end(T('Мина! Ставка сгорела','Mine! Bet lost'))}
   c.textContent='💎';c.classList.add('flip');c.disabled=true;k*=(25-open)/(25-m-open);open++;say(T('Множитель ×','Multiplier ×')+k.toFixed(2));if(open==25-m)cash()}}
@@ -155,20 +171,20 @@ const W=[35,30,20,10,4,1],V=[20,50,90,200,500,1500];
 const CASES=[{name:['Снежок','Snowball'],price:100,cls:'b',items:['🍬','🍪','🌷','🧸','💝','💎']},
  {name:['Праздник','Party'],price:500,cls:'c',items:['🎈','🧁','🌹','🎂','🏆','💍']},
  {name:['Арктика','Arctic'],price:2000,cls:'d',items:['🧊','🐟','🐧','🎁','🔮','👑']}];
-function casePage(i){const c=CASES[i],m=c.price/100;
+function casePage(i){cur='case';const c=CASES[i],m=c.price/100;
  screen(`<button onclick="show(1)">← ${T('Назад','Back')}</button><h2>${T(...c.name)}</h2><div id="drop" class="big">${c.items[5]}</div><button class="go" id="act" onclick="openCase(${i})">${T('Открыть за ','Open for ')}${c.price}</button><p id="msg"></p><p>${T('Что внутри и шансы','Contents and odds')}</p><div class="items">`+c.items.map((e,k)=>`<div><b>${e}</b><i class="cn"></i> ${V[k]*m}<br>${W[k]}%</div>`).join('')+'</div>');
  document.querySelectorAll('#msg')[1]?.remove()}
 function openCase(i){const c=CASES[i];if(busy||!take(c.price))return;busy=true;$('act').disabled=true;
  const roll=()=>{let r=Math.random()*100,k=0;while(r>=W[k])r-=W[k++];return[c.items[k],'',V[k]*c.price/100]};
  const items=Array.from({length:35},roll),got=items[30];$('drop').className='';say(T('Открываем…','Opening…'));
- strip($('drop'),items,()=>{busy=false;$('act').disabled=false;const it={i:got[0],v:got[2]};S.inv.push(it);if(it.v>c.price){S.wins++;S.best=Math.max(S.best,it.v);party()}save();
+ strip($('drop'),items,()=>{busy=false;$('act').disabled=false;const it={i:got[0],v:got[2]};S.inv.push(it);if(it.v>c.price){S.wins++;if(it.v>S.best){S.best=it.v;S.bg=cur}party()}save();
   $('msg').innerHTML=`${it.i} ${T('Добавлено в инвентарь','Added to inventory')}<br><br><button onclick="sell(S.inv.indexOf(last));say(T('Продано','Sold'))">${T('Продать за ','Sell for ')}${it.v}</button>`;last=it})}
 
 const RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],col=n=>n==0?'z':RED.includes(n)?'r':'k';
 function casino(){screen(`<h2>${T('Рулетка на фишках','Chip roulette')}</h2><p>1 <i class="cn ch"></i> = 10 <i class="cn"></i><br>${T('Ваши фишки','Your chips')}: <b id="ch">${S.chips}</b></p><button onclick="swap(10)">${T('Купить 10','Get 10')}</button> <button onclick="swap(-10)">${T('Обменять 10 назад','Return 10')}</button><div id="wheel" class="big">🎡</div><input id="bet" type="number" value="5" min="1"><p><button class="r" onclick="play('r')">×2</button> <button class="k" onclick="play('k')">×2</button> <button class="z" onclick="play('z')">0 ×36</button></p>`)}
 function swap(n){if(busy)return;if(n>0?S.coins<n*10:S.chips<-n)return say(T('Не хватает','Not enough'));S.coins-=n*10;S.chips+=n;save();$('ch').textContent=S.chips}
 function play(c){const b=bet();if(busy)return;if(!Number.isInteger(b)||b<1||b>S.chips)return say(T('Не хватает фишек','Not enough chips'));
- busy=true;S.chips-=b;S.games++;save();$('ch').textContent=S.chips;say('');
+ busy=true;cur='chips';S.chips-=b;S.games++;count(1);save();$('ch').textContent=S.chips;say('');
  const items=Array.from({length:35},()=>{const n=Math.random()*37|0;return[n,col(n)]}),got=items[30];$('wheel').className='';
  strip($('wheel'),items,()=>{busy=false;const p=got[1]==c?b*(c=='z'?36:2):0;S.chips+=p;if(p){S.wins++;party();buzz()}save();$('ch').textContent=S.chips;say(p?T('Выигрыш ','You win ')+p:T('Мимо','No luck'))})}
 
@@ -194,7 +210,7 @@ let goalI=-1;
 const chance=()=>Math.min(90,90*(S.inv[pickI].v+extra)/goal);
 function odds(){const c=chance();$('ex').textContent=extra;$('pct').textContent=c.toFixed(1)+'%';$('dial').style.background=`conic-gradient(#3fe0a0,#35c6ff ${c}%,#ffffff18 ${c}%)`}
 function doUp(){if(busy||extra>S.coins)return;busy=true;$('act').disabled=true;const c=chance(),r=Math.random(),ok=r<c/100,g=GIFTS[goalI];
- S.coins-=extra;S.turn+=extra;S.games++;if(ok){S.inv[pickI]={i:g.i,v:g.v};S.wins++}else S.inv.splice(pickI,1);extra=0;save();
+ S.coins-=extra;S.turn+=extra;cur='up';S.games++;count(1);if(ok){S.inv[pickI]={i:g.i,v:g.v};S.wins++}else S.inv.splice(pickI,1);extra=0;save();
  $('arrow').animate([{transform:`rotate(${turnDeg}deg)`},{transform:`rotate(${2160+r*360}deg)`}],{duration:4500,easing:'cubic-bezier(.1,.7,.1,1)',fill:'forwards'}).onfinish=()=>{busy=false;if(ok){party();buzz()}upgrade();say(ok?T('Успех! Получен ','Success! You got ')+g.i:T('Не повезло, предмет сгорел','No luck, item lost'))}}
 save();snow();show(0);
 </script></body></html>

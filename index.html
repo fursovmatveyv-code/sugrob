@@ -50,13 +50,19 @@ nav .on b{animation:pop .4s}
 .hist{display:flex;gap:6px;overflow-x:auto;margin:10px 0}.hist span{padding:4px 10px;border-radius:12px;background:#35c6ff55;font-weight:700}.hist .hi{background:#9b5cff}.hist .lo{background:#ff5c8a77}
 .items{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.items div{background:#ffffff14;border-radius:16px;padding:10px 2px;font-size:13px}.items b{display:block;font-size:40px}
 .r,.k,.z{border-radius:12px;font-weight:800;font-size:28px!important}.r{background:#d63854}.k{background:#15172b}.z{background:#14955f}
+#sky{background:radial-gradient(1px 1px at 20% 30%,#fff,#0000),radial-gradient(2px 2px at 70% 20%,#fff,#0000),radial-gradient(1px 1px at 45% 65%,#fff,#0000),radial-gradient(2px 2px at 88% 55%,#9fe0ff,#0000),linear-gradient(#050820,#2a1c66 70%,#6b3a8f)}
+#ship{width:64px;margin:0 0 -32px -32px;line-height:0}#ship svg{width:64px;overflow:visible;transform:rotate(55deg);filter:drop-shadow(0 0 8px #7fd4ff)}
+.fire{transform-origin:32px 46px;animation:fire .12s infinite alternate}@keyframes fire{to{transform:scaleY(1.4)}}.fall .fire{display:none}
+#ship.fall:after{content:"💥";position:absolute;left:12px;top:12px;font-size:34px;line-height:1}
+#dial{width:180px;height:180px;border-radius:50%;margin:14px auto;position:relative}
+#arrow{position:absolute;inset:0}#arrow:after{content:"▼";position:absolute;left:50%;top:-12px;transform:translateX(-50%);font-size:26px}
 </style></head><body>
 <div id="snow"></div>
 <header><span id="title"></span><span id="bal"></span></header>
 <main id="m"></main><nav id="nav"></nav>
 <script>
 const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
-const KEY='sugrob', fresh={coins:1000,day:'',games:0,wins:0,turn:0,best:0,chips:0,promo:[],lang:'ru',snow:true,vib:true};
+const KEY='sugrob', fresh={coins:1000,day:'',games:0,wins:0,turn:0,best:0,inv:[],chips:0,promo:[],lang:'ru',snow:true,vib:true};
 let S={...fresh}; try{S={...fresh,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const $=id=>document.getElementById(id), T=(ru,en)=>S.lang=='en'?en:ru;
 let busy=false, tab=0;
@@ -76,10 +82,11 @@ function show(t){if(busy)return say(T('Сначала закончите рау�
  const names=[['🎮',T('Игры','Games')],['🎁',T('Кейсы','Cases')],['⭐',T('Бонусы','Bonuses')],['👤',T('Профиль','Profile')],['⚙️',T('Настройки','Settings')]];
  $('nav').innerHTML=names.map((n,i)=>`<button class="${i==t?'on':''}" onclick="show(${i})"><b>${n[0]}</b>${n[1]}</button>`).join('');
  const m=$('m');
- if(t==0)m.innerHTML=`<div class="grid"><button class="tile a hero" onclick="rocket()"><b>🚀</b>${T('Ракетка','Rocket')}</button><button class="tile b" onclick="mines()"><b>💣</b>${T('Мины','Mines')}</button><button class="tile c" onclick="slots()"><b>🎰</b>${T('Слоты','Slots')}</button><button class="tile d" onclick="casino()"><b>🎲</b>${T('Фишки','Chips')}</button></div>`;
+ if(t==0)m.innerHTML=`<div class="grid"><button class="tile a hero" onclick="rocket()"><b>🚀</b>${T('Ракетка','Rocket')}</button><button class="tile b" onclick="mines()"><b>💣</b>${T('Мины','Mines')}</button><button class="tile c" onclick="slots()"><b>🎰</b>${T('Слоты','Slots')}</button><button class="tile d" onclick="casino()"><b>🎲</b>${T('Фишки','Chips')}</button><button class="tile a" onclick="upgrade()"><b>⬆️</b>${T('Апгрейд','Upgrade')}</button></div>`;
  if(t==1)m.innerHTML='<div class="grid">'+CASES.map((c,i)=>`<button class="tile ${c.cls}" onclick="casePage(${i})"><b>${c.items[5][0]}</b>${T(...c.name)} · ${c.price}</button>`).join('')+'</div>';
  if(t==2)m.innerHTML=`<div class="box"><div class="big">🎄</div><p>${T('500 монет каждый день','500 coins every day')}</p><button class="go" onclick="daily()">${T('Забрать','Claim')}</button></div><div class="box"><input id="code" placeholder="${T('Промокод','Promo code')}"> <button onclick="promo()">${T('Активировать','Redeem')}</button></div><p id="msg"></p>`;
  if(t==3){m.innerHTML=`<div class="box"><div class="big">🐻‍❄️</div><h2></h2><p>${S.turn<10000?T('Новичок','Rookie'):S.turn<100000?T('Железо','Iron'):T('Золото','Gold')}</p></div><div class="box">${T('Игр','Games')}: ${S.games}<br>${T('Выигрышей','Wins')}: ${S.wins}<br>${T('Оборот','Wagered')}: ${S.turn}<br>${T('Лучший выигрыш','Best win')}: ${S.best}</div>`;
+  m.insertAdjacentHTML('beforeend',`<div class="box"><p>${T('Инвентарь','Inventory')}</p><div class="items">`+S.inv.map((e,k)=>`<div><b>${e.i}</b><button onclick="sell(${k});show(3)">🪙 ${e.v}</button></div>`).join('')+`</div>${S.inv.length?'':T('Пусто. Откройте кейс','Empty. Open a case')}</div>`);
   m.querySelector('h2').textContent=tg?.initDataUnsafe?.user?.first_name||T('Игрок','Player')}
  if(t==4)m.innerHTML=`<div class="box"><p>${T('Язык','Language')}</p><button class="${S.lang=='ru'?'on':''}" onclick="set('lang','ru')">Русский</button> <button class="${S.lang=='en'?'on':''}" onclick="set('lang','en')">English</button></div><div class="box"><button onclick="set('snow',!S.snow)">❄️ ${T('Снег','Snow')}: ${S.snow?T('вкл','on'):T('выкл','off')}</button> <button onclick="set('vib',!S.vib)">📳 ${T('Вибрация','Vibration')}: ${S.vib?T('вкл','on'):T('выкл','off')}</button></div>`;
 }
@@ -97,22 +104,23 @@ function spin(){const b=bet();if(!take(b))return;busy=true;$('act').disabled=tru
 const hash=n=>{let a=Math.imul(n^(n>>>16),0x45d9f3b);a=Math.imul(a^(a>>>16),0x45d9f3b);return((a^(a>>>16))>>>0)/4294967296};
 const crashOf=n=>Math.min(15,Math.max(1,.95/(1-hash(n))));
 let loop,mine=null;
-function rocket(){screen(`<div class="hist" id="h"></div><div class="sky" id="sky"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path id="line" fill="none" stroke="#ffd36b" stroke-width="2"/></svg><div class="big" id="x"></div><span id="ship">🐻‍❄️🚀</span></div><p></p>`+stake()+'<button class="go" id="act" onclick="rocketAct()"></button>');clearInterval(loop);loop=setInterval(tick,50);tick()}
+function rocket(){screen(`<div class="hist" id="h"></div><div class="sky" id="sky"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path id="line" fill="none" stroke="#ffd36b" stroke-width="2"/></svg><div class="big" id="x"></div><span id="ship"><svg viewBox="0 0 64 80"><path class="fire" d="M24 54Q32 90 40 54Z" fill="#ff8a2a"/><path class="fire" d="M28 54Q32 72 36 54Z" fill="#ffe66b"/><path d="M20 36L6 58L22 52ZM44 36L58 58L42 52Z" fill="#ff4f6d"/><path d="M32 2C48 16 46 40 42 55H22C18 40 16 16 32 2Z" fill="#eef6ff"/><path d="M32 2C39 8 42 14 43 19H21C22 14 25 8 32 2Z" fill="#ff4f6d"/><circle cx="32" cy="30" r="8" fill="#35c6ff" stroke="#26336b" stroke-width="3"/></svg></span></div><p></p>`+stake()+'<button class="go" id="act" onclick="rocketAct()"></button><p>'+T('Автозабор на ×','Auto cash out at ×')+' <input id="auto" type="number" step="0.1" min="1.01" max="15" placeholder="2.00"></p>');clearInterval(loop);loop=setInterval(tick,50);tick()}
 function now(){const t=Date.now();return{n:Math.floor(t/22000),el:t%22000/1000}}
 function tick(){if(!$('sky'))return clearInterval(loop);
  const{n,el}=now(),c=crashOf(n),t=el-6,x=Math.exp(.2*Math.max(0,t)),dead=t>=0&&x>=c,ship=$('ship'),act=$('act');
+ if(mine&&mine.auto&&(mine.n<n||(t>=0&&x>=mine.auto))&&crashOf(mine.n)>=mine.auto){const p=Math.floor(mine.b*mine.auto);win(p,mine.b);say(T('Автозабор: ','Auto cash out: ')+p);mine=null;busy=false;party()}
  if(mine&&(mine.n<n||dead)){mine=null;busy=false;buzz();say(T('Ставка сгорела','Bet lost'))}
  const end=Math.min(t,Math.log(c)/.2),p=Math.max(0,end)/13.6,px=8+p*78,py=8+p*p*62;
  $('line').setAttribute('d',t<0?'':`M8 92 Q${8+p*50} 92 ${px} ${100-py}`);
  ship.style.left=px+'%';ship.style.bottom=py+'%';ship.style.transition='none';
- if(dead){if(ship.className!='fall'){ship.className='fall';ship.textContent='💥🐻‍❄️'}}else{ship.className='';ship.textContent='🐻‍❄️🚀'}
+ ship.className=dead?'fall':'';
  $('x').textContent=t<0?T('Старт через ','Starts in ')+Math.ceil(-t):dead?'💥 ×'+c.toFixed(2):'×'+x.toFixed(2);
  const h=Array.from({length:10},(_,i)=>crashOf(n-i-(dead?0:1)));
  $('h').innerHTML=h.map(v=>`<span class="${v<1.5?'lo':v>=3?'hi':''}">×${v.toFixed(2)}</span>`).join('');
  act.disabled=mine?t<0:t>=0;
  act.textContent=mine?(t<0?T('Ставка принята','Bet placed'):T('Забрать ','Cash out ')+Math.floor(mine.b*x)):(t<0?T('Поставить','Place bet'):T('Ждите раунд','Wait for round'))}
 function rocketAct(){const{n,el}=now(),t=el-6;
- if(!mine){if(t>=0)return;const b=bet();if(take(b)){mine={n,b};busy=true;say('')}return}
+ if(!mine){if(t>=0)return;const b=bet(),a=Number($('auto').value);if($('auto').value&&!(a>=1.01&&a<=15))return say(T('Автозабор от 1.01 до 15','Auto value from 1.01 to 15'));if(take(b)){mine={n,b,auto:a};busy=true;say('')}return}
  const x=Math.exp(.2*t);if(mine.n!=n||t<0||x>=crashOf(n))return;
  const p=Math.floor(mine.b*x);win(p,mine.b);mine=null;busy=false;party();say(T('Забрали ','Cashed out ')+p)}
 
@@ -141,7 +149,8 @@ function casePage(i){const c=CASES[i],m=c.price/100;
 function openCase(i){const c=CASES[i];if(busy||!take(c.price))return;busy=true;$('act').disabled=true;
  const roll=()=>{let r=Math.random()*100,k=0;while(r>=W[k])r-=W[k++];return[c.items[k],'',V[k]*c.price/100]};
  const items=Array.from({length:35},roll),got=items[30];$('drop').className='';say(T('Открываем…','Opening…'));
- strip($('drop'),items,()=>{busy=false;$('act').disabled=false;win(got[2],c.price);if(got[2]>c.price)party();say(got[0]+' '+T('Выпало на ','You got ')+got[2])})}
+ strip($('drop'),items,()=>{busy=false;$('act').disabled=false;const it={i:got[0],v:got[2]};S.inv.push(it);if(it.v>c.price){S.wins++;S.best=Math.max(S.best,it.v);party()}save();
+  $('msg').innerHTML=`${it.i} ${T('Добавлено в инвентарь','Added to inventory')}<br><br><button onclick="sell(S.inv.indexOf(last));say(T('Продано','Sold'))">${T('Продать за ','Sell for ')}${it.v}</button>`;last=it})}
 
 const RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],col=n=>n==0?'z':RED.includes(n)?'r':'k';
 function casino(){screen(`<h2>${T('Рулетка на фишках','Chip roulette')}</h2><p>1 🔘 = 10 🪙<br>${T('Ваши фишки','Your chips')}: <b id="ch">${S.chips}</b></p><button onclick="swap(10)">${T('Купить 10','Get 10')}</button> <button onclick="swap(-10)">${T('Обменять 10 назад','Return 10')}</button><div id="wheel" class="big">🎡</div><input id="bet" type="number" value="5" min="1"><p><button class="r" onclick="play('r')">×2</button> <button class="k" onclick="play('k')">×2</button> <button class="z" onclick="play('z')">0 ×36</button></p>`)}
@@ -155,5 +164,15 @@ function daily(){const d=new Date().toDateString();if(S.day==d)return say(T('У�
 function promo(){const c=$('code').value.trim().toUpperCase();if(c!='ЗИМА'&&c!='WINTER')return say(T('Такого кода нет','Unknown code'));if(S.promo.includes('ЗИМА'))return say(T('Код уже использован','Code already used'));S.promo.push('ЗИМА');S.coins+=1000;save();say(T('+1000 монет','+1000 coins'))}
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const r=b.getBoundingClientRect(),d=document.createElement('i');d.className='rip';d.style.left=e.clientX-r.left+'px';d.style.top=e.clientY-r.top+'px';b.append(d);setTimeout(()=>d.remove(),500)});
 function party(){for(let i=0;i<30;i++){const e=document.createElement('span');e.textContent=rnd(['🎉','✨','🪙','❄️']);e.style.cssText=`position:fixed;left:50%;top:45%;font-size:24px;pointer-events:none;z-index:3`;document.body.append(e);e.animate([{transform:'none'},{transform:`translate(${Math.random()*360-180}px,${Math.random()*500-250}px) rotate(360deg)`,opacity:0}],{duration:1100,easing:'ease-out'}).onfinish=()=>e.remove()}}
+let last,pickI=0,mul=2,turnDeg=0;
+function sell(k){if(k<0||busy)return;S.coins+=S.inv[k].v;S.inv.splice(k,1);save()}
+function upgrade(){if(busy)return;pickI=Math.min(pickI,Math.max(0,S.inv.length-1));
+ if(!S.inv.length)return screen(`<p>${T('Сначала получите предмет из кейса','Get an item from a case first')}</p><button class="go" onclick="show(1)">${T('К кейсам','Go to cases')}</button>`);
+ const ch=90/mul;
+ screen(`<h2>${T('Апгрейд','Upgrade')}</h2><div class="items">`+S.inv.map((e,k)=>`<button class="${k==pickI?'on':''}" onclick="pickI=${k};upgrade()">${e.i}<br>${e.v}</button>`).join('')+`</div><p>`+[1.5,2,5,10].map(v=>`<button class="${v==mul?'on':''}" onclick="mul=${v};upgrade()">×${v}</button> `).join('')+`</p><div id="dial" style="background:conic-gradient(#3fe0a0 ${ch}%,#4a2a55 0)"><div id="arrow"></div></div><p>${T('Шанс','Chance')} ${ch}% · ${T('приз','prize')} 🪙 ${Math.floor(S.inv[pickI].v*mul)}</p><button class="go" id="act" onclick="doUp()">${T('Улучшить','Upgrade')}</button>`);turnDeg=0}
+function doUp(){if(busy)return;busy=true;$('act').disabled=true;const it=S.inv[pickI],r=Math.random(),ok=r<.9/mul,v=Math.floor(it.v*mul);
+ if(ok){it.v=v;it.i=v<500?'🧸':v<2000?'💝':v<10000?'💎':'👑'}else S.inv.splice(pickI,1);S.games++;if(ok)S.wins++;
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ $('arrow').animate([{transform:`rotate(${turnDeg}deg)`},{transform:`rotate(${1800+r*360}deg)`}],{duration:3500,easing:'cubic-bezier(.1,.7,.1,1)',fill:'forwards'}).onfinish=()=>{busy=false;if(ok){party();buzz()}upgrade();say(ok?T('Успех! ','Success! ')+it.i+' '+v:T('Предмет сгорел','Item lost'))}}
 save();snow();show(0);
 </script></body></html>

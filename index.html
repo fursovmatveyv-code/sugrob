@@ -120,6 +120,15 @@ body.t1{background:linear-gradient(160deg,#05060f,#171a3d 55%,#090912) fixed}bod
 .tile.case{height:220px}.chest{display:block;width:130px;margin:14px auto 2px}.chest>svg{display:block;width:100%}
 .loot{display:flex;justify-content:center;align-items:flex-end;margin-bottom:-14px}.loot .pic{width:40px;height:40px}.loot .pic:nth-child(2){width:66px;height:66px}
 .case:active .loot{transform:translateY(-8px)}.loot{transition:transform .2s;animation:float 3s ease-in-out infinite}
+.items .q0,#strip .q0{--q:#9aa6c8}.items .q1,#strip .q1{--q:#4fd8ff}.items .q2,#strip .q2{--q:#4a7bff}.items .q3,#strip .q3{--q:#a45cff}.items .q4,#strip .q4{--q:#ff4f8d}.items .q5,#strip .q5{--q:#ffcf3f}.items div[class^=q]{background:linear-gradient(#0000 30%,color-mix(in srgb,var(--q) 55%,#0000));border-bottom-color:var(--q)}
+#strip span[class^=q]{background:linear-gradient(#0000 40%,var(--q));border-bottom:5px solid var(--q);box-sizing:border-box}
+.items .q5{animation:legend 1.4s infinite alternate}@keyframes legend{to{box-shadow:0 0 22px #ffcf3f}}
+#bal.gain{animation:pop .5s}
+.bigwin{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0a0724e6;overflow:hidden;animation:in .3s}
+.bigwin h1{position:relative;font:800 clamp(26px,7vw,54px) Unbounded,sans-serif;color:#ffd36b;text-shadow:0 0 30px #ff8a2a;animation:pop .6s 3;text-align:center}
+.bigwin b{position:relative;font:800 clamp(48px,14vw,110px) Unbounded,sans-serif}
+.rays{position:absolute;width:200vmax;height:200vmax;background:repeating-conic-gradient(#ffd36b22 0 10deg,#0000 10deg 20deg);animation:spinr 8s linear infinite}@keyframes spinr{to{transform:rotate(360deg)}}
+.quake{animation:shake .12s 4}
 </style></head><body>
 <div id="snow"></div>
 <header><span id="title"></span><span id="bal"></span></header>
@@ -130,7 +139,14 @@ const KEY='sugrob', fresh={coins:1000,day:'',games:0,wins:0,turn:0,best:0,free:0
 let S={...fresh}; try{S={...fresh,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const $=id=>document.getElementById(id), T=(ru,en)=>S.lang=='en'?en:ru;
 let busy=false, tab=0;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} $('bal').innerHTML='<i class="cn"></i> '+S.coins+(S.chips?' · <i class="cn ch"></i> '+S.chips:'')}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} countUp()}
+let shown=null,raf;
+function countUp(){cancelAnimationFrame(raf);const from=shown??S.coins,to=S.coins,t0=performance.now(),el=$('bal');
+ if(to>from){el.classList.remove('gain');void el.offsetWidth;el.classList.add('gain')}
+ const step=t=>{const k=S.anim?Math.max(0,Math.min(1,(t-t0)/700)):1;shown=Math.round(from+(to-from)*k);el.innerHTML='<i class="cn"></i> '+shown+(S.chips?' · <i class="cn ch"></i> '+S.chips:'');if(k<1)raf=requestAnimationFrame(step)};step(t0)}
+function bigWin(sum){if(!S.anim)return;const o=document.createElement('div');o.className='bigwin';o.innerHTML=`<div class="rays"></div><h1>${T('КРУПНЫЙ ВЫИГРЫШ','BIG WIN')}</h1><b>0</b>`;o.onclick=()=>o.remove();document.body.append(o);
+ const t0=performance.now(),b=o.querySelector('b');const step=t=>{const k=Math.max(0,Math.min(1,(t-t0)/1500));b.textContent='+'+Math.round(sum*k);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step);
+ [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f),i*130));party();setTimeout(party,500);setTimeout(()=>o.remove(),3200)}
 function say(t){const e=$('msg'); if(e)e.textContent=t}
 function buzz(){if(S.vib)navigator.vibrate?.(60)}
 function pop(id){const e=$(id);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
@@ -138,7 +154,7 @@ let cur='';
 const GAMES={slots:['🎰','Слоты','Slots'],rocket:['🚀','Ракетка','Rocket'],mines:['💣','Мины','Mines'],case:['🎁','Кейсы','Cases'],chips:['🎲','Рулетка','Roulette'],up:['⬆️','Апгрейд','Upgrade']};
 function count(d){S.by[cur]=Math.max(0,(S.by[cur]||0)+d)}
 function take(n){if(!Number.isInteger(n)||n<1||n>S.coins){say(T('Ставка от 1 до вашего баланса','Bet from 1 up to your balance'));return false}S.coins-=n;S.turn+=n;S.cs+=n;S.games++;count(1);save();return true}
-function win(sum,bet){S.coins+=sum;S.cr+=sum;if(sum>bet){S.wins++;if(sum>S.best){S.best=sum;S.bg=cur}buzz()}save()}
+function win(sum,bet){if(sum>=bet*5)bigWin(sum);S.coins+=sum;S.cr+=sum;if(sum>bet){S.wins++;if(sum>S.best){S.best=sum;S.bg=cur}buzz()}save()}
 const bet=()=>Number($('bet').value);
 const stake=()=>'<input id="bet" type="number" value="50" min="1" aria-label="'+T('Ставка','Bet')+'"> ';
 const rnd=a=>a[Math.random()*a.length|0];
@@ -198,6 +214,7 @@ function tick(){if(!$('sky'))return clearInterval(loop);
  $('line').setAttribute('d',t<0?'':`M8 92 Q${8+p*50} 92 ${px} ${100-py}`);
  ship.style.left=px+'%';ship.style.bottom=py+'%';ship.style.transition='none';
  ship.className=dead?'fall':'';
+ $('x').style.color=t<0||dead?'':x<2?'#fff':x<5?'#7ff7ff':'#ffd36b';if(dead&&$('sky').dataset.n!=n){$('sky').dataset.n=n;$('sky').classList.add('quake');setTimeout(()=>$('sky')?.classList.remove('quake'),500)}
  $('x').textContent=t<0?T('Старт через ','Starts in ')+Math.ceil(-t):dead?'💥 ×'+c.toFixed(2):'×'+x.toFixed(2);$('sky').classList.toggle('fly',t>=0&&!dead);
  const h=Array.from({length:10},(_,i)=>crashOf(n-i-(dead?0:1)));
  $('h').innerHTML=h.map(v=>`<span class="${v<1.5?'lo':v>=3?'hi':''}">×${v.toFixed(2)}</span>`).join('');
@@ -280,12 +297,12 @@ function weekLeft(){const d=new Date(),e=new Date(d);e.setDate(d.getDate()+(8-d.
 function casesHtml(){const cats=[['all','Все','All'],['free','Бесплатные','Free'],['time','Временные','Limited'],['event','Событие','Event'],['std','Обычные','Classic']];
  return '<div class="hist">'+cats.map(c=>`<button class="${cat==c[0]?'on':''}" onclick="cat='${c[0]}';show(1)">${T(c[1],c[2])}</button>`).join('')+'</div><div class="grid">'+CASES.map((c,i)=>cat!='all'&&c.cat!=cat?'':`<button class="tile case ${c.cls}" onclick="casePage(${i})">${c.cat=='time'?`<em>⏳ ${hm(weekLeft())}</em>`:c.cat=='event'?'<em>🎄</em>':''}${chest(c)}${T(...c.name)}<br><small>${c.price?c.price+' <i class="cn"></i>':freeLeft()?hm(freeLeft()):T('Бесплатно','Free')}</small></button>`).join('')+'</div>'}
 function casePage(i){cur='case';const c=CASES[i],m=c.m;
- screen(`<button onclick="show(1)">← ${T('Назад','Back')}</button><h2>${T(...c.name)}</h2><div id="drop" class="big">${pic(c.items[5])}</div><button class="go" id="act" onclick="openCase(${i})">${c.price?T('Открыть за ','Open for ')+c.price:T('Открыть бесплатно','Open for free')}</button><p id="msg"></p><p>${T('Что внутри и шансы','Contents and odds')}</p><div class="items">`+c.items.map((e,k)=>`<div><b>${pic(e)}</b>${T(...c.names[k])}<br><i class="cn"></i> ${V[k]*m}<br>${W[k]}%</div>`).join('')+'</div>');
+ screen(`<button onclick="show(1)">← ${T('Назад','Back')}</button><h2>${T(...c.name)}</h2><div id="drop" class="big">${pic(c.items[5])}</div><button class="go" id="act" onclick="openCase(${i})">${c.price?T('Открыть за ','Open for ')+c.price:T('Открыть бесплатно','Open for free')}</button><p id="msg"></p><p>${T('Что внутри и шансы','Contents and odds')}</p><div class="items">`+c.items.map((e,k)=>`<div class="q${k}"><b>${pic(e)}</b>${T(...c.names[k])}<br><i class="cn"></i> ${V[k]*m}<br>${W[k]}%</div>`).join('')+'</div>');
  document.querySelectorAll('#msg')[1]?.remove()}
 function openCase(i){const c=CASES[i];if(busy)return;if(c.price){if(!take(c.price))return}else{if(freeLeft())return say(T('Снова через ','Again in ')+hm(freeLeft()));S.free=Date.now();S.games++;count(1);save()}busy=true;$('act').disabled=true;
- const roll=()=>{let r=Math.random()*100,k=0;while(r>=W[k])r-=W[k++];return[c.items[k],'',V[k]*c.m]};
+ const roll=()=>{let r=Math.random()*100,k=0;while(r>=W[k])r-=W[k++];return[c.items[k],'q'+k,V[k]*c.m]};
  const items=Array.from({length:35},roll),got=items[30];$('drop').className='';say(T('Открываем…','Opening…'));
- strip($('drop'),items,()=>{busy=false;$('act').disabled=false;const it={i:got[0],v:got[2]};S.inv.push(it);S.cr+=it.v;if(it.v>c.price){S.wins++;if(it.v>S.best){S.best=it.v;S.bg=cur}party()}save();
+ strip($('drop'),items,()=>{busy=false;$('act').disabled=false;const it={i:got[0],v:got[2]};S.inv.push(it);S.cr+=it.v;if(it.v>=c.price*4)bigWin(it.v);if(it.v>c.price){S.wins++;if(it.v>S.best){S.best=it.v;S.bg=cur}party()}save();
   $('msg').innerHTML=`${pic(it.i)}<br>${nm(it.i)}<br>${T('Добавлено в инвентарь','Added to inventory')}<br><br><button onclick="sell(S.inv.indexOf(last));say(T('Продано','Sold'))">${T('Продать за ','Sell for ')}${it.v}</button>`;last=it})}
 
 const RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36],col=n=>n==0?'z':RED.includes(n)?'r':'k';
